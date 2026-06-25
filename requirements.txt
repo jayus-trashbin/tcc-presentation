@@ -1,0 +1,34 @@
+# TCC Presentation Trainer — Python dependencies
+#
+# GPU (CUDA 12.1):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+#   then: pip install -r requirements.txt
+#
+# CPU-only (slower ASR/embedding):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   then: pip install -r requirements.txt
+
+# ── Core ML ──────────────────────────────────────────────────────────────────
+torch>=2.3.0
+faster-whisper>=1.0.3
+sentence-transformers>=3.0.1
+silero-vad>=5.1.2
+
+# ── Audio I/O ─────────────────────────────────────────────────────────────────
+sounddevice>=0.4.7
+soundfile>=0.12.1
+
+# ── PDF rendering ─────────────────────────────────────────────────────────────
+PyMuPDF>=1.24.5
+
+# ── Desktop UI / transport ───────────────────────────────────────────────────
+websockets>=12.0
+
+# ── Numeric ───────────────────────────────────────────────────────────────────
+numpy>=1.26.0
+pywin32>=306
+
+
+# -- LAN Access ----------------------------------------------------------------
+zeroconf>=0.132.2
+qrcode>=7.4.2

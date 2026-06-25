@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Treinador de TCC — Foco e Feedback</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- Top Header -->
+    <header>
+      <div class="logo-section">
+        <h1>Treinador de TCC</h1>
+        <p>Motor de Alinhamento Semântico On-Device</p>
+      </div>
+
+      <!-- Live Calibration Slider (Only visible when project is loaded) -->
+      <div id="calibration-section" class="calibration-bar" style="display: none;">
+        <label for="sens-range">Sensibilidade: <span id="sens-val" class="mono-num">0.62</span></label>
+        <!-- Improvement 12 & 15: Natural Mapping with icons and aria-valuetext -->
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-grow: 1;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          <input type="range" id="sens-range" min="0.50" max="0.75" step="0.01" value="0.62"
+                 aria-valuetext="Sensibilidade 0,62" style="flex-grow: 1; margin: 0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/><path d="M22 2L15 9"/><path d="M22 6V2h-4"/></svg>
+        </div>
+      </div>
+
+      <div id="header-status" style="display: flex; align-items: center; gap: 0.75rem;">
+        <span id="session-state-indicator" class="status-badge" style="display: none; padding: 0.25rem 0.5rem; font-size: 0.7rem;">Aguardando</span>
+        <span class="connection-indicator" id="connection-indicator">Conectando ao backend…</span>
+      </div>
+    </header>
+
+    <!-- 1. SETUP VIEW (Load project inputs) -->
+    <!-- currentView is tracked via JS variable; display managed by showView() -->
+    <main id="setup-view">
+      <div class="double-bezel" style="max-width: 640px; margin: auto; animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0;">
+        <div class="double-bezel-inner setup-container" style="animation: none; margin: 0; transform: none; opacity: 1; max-width: 100%;">
+          <div class="setup-title" style="animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.1s;">
+            <h2>Novo Ensaio</h2>
+            <p>Selecione os arquivos locais da sua apresentação</p>
+          </div>
+
+        <div class="setup-form">
+          <!-- Improvement 4: File picker Drop Zones (Fitts's Law & Interaction Cost) -->
+          <div class="form-group" style="animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.2s;">
+            <label id="pdf-label">Apresentação (PDF ou PPTX)</label>
+            <div class="drop-zone" id="pdf-drop-zone" role="button" tabindex="0" aria-labelledby="pdf-label">
+              <div class="drop-zone-content" id="pdf-empty-state">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                <p>Arraste o arquivo aqui ou <button type="button" id="pdf-pick-btn" class="btn-link">procure no PC</button></p>
+              </div>
+              <div class="file-selected-state" id="pdf-selected-state" style="display: none;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-active)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span id="pdf-path-display" class="file-path-display" aria-live="polite">arquivo.pdf</span>
+                <button type="button" class="btn-clear" id="pdf-clear-btn" aria-label="Remover apresentação" title="Remover arquivo">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+              <input type="text" id="pdf-path" class="visually-hidden" autocomplete="off" spellcheck="false" aria-label="Caminho da Apresentação">
+            </div>
+            <small style="display: block; margin-top: 5px; color: var(--text-secondary);">Nota: Arquivos PPTX serão convertidos temporariamente para PDF.</small>
+          </div>
+
+          <div class="form-group" style="animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.3s;">
+            <label id="roteiro-label">Arquivo do Roteiro (roteiro.md)</label>
+            <div class="drop-zone" id="roteiro-drop-zone" role="button" tabindex="0" aria-labelledby="roteiro-label">
+              <div class="drop-zone-content" id="roteiro-empty-state">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                <p>Arraste o roteiro aqui ou <button type="button" id="roteiro-pick-btn" class="btn-link">procure no PC</button></p>
+              </div>
+              <div class="file-selected-state" id="roteiro-selected-state" style="display: none;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-active)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span id="roteiro-path-display" class="file-path-display" aria-live="polite">roteiro.md</span>
+                <button type="button" class="btn-clear" id="roteiro-clear-btn" aria-label="Remover roteiro" title="Remover arquivo">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+              <input type="text" id="roteiro-path" class="visually-hidden" autocomplete="off" spellcheck="false" aria-label="Caminho do Roteiro">
+            </div>
+            <small style="display: block; margin-top: 5px; color: var(--text-secondary);">Dica: O script deve ser em Markdown (.md) ou JSON.</small>
+          </div>
+
+          <!-- Tier S & A: Progressive Disclosure Container (hidden until files are selected) -->
+          <div id="progressive-options" style="display: none; animation: fadeSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;">
+            <div class="form-group" style="margin-top: 1.5rem;">
+              <label>Modo de Treinamento</label>
+              <div style="display: flex; gap: 1rem; margin-top: 0.75rem; flex-direction: column;">
+                <label class="mode-card">
+                  <input type="radio" name="train-mode" value="guided" checked>
+                  <div class="mode-card-content">
+                    <span class="mode-card-title">Modo Guiado</span>
+                    <span class="mode-card-desc">Mostra o texto de apoio e verifica os tópicos obrigatórios.</span>
+                  </div>
+                </label>
+                <label class="mode-card">
+                  <input type="radio" name="train-mode" value="free">
+                  <div class="mode-card-content">
+                    <span class="mode-card-title">Modo Livre</span>
+                    <span class="mode-card-desc">Avaliação focada na performance sem leitura do roteiro em tela.</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group" id="version-group" style="margin-top: 1.5rem; display: none;">
+              <label for="roteiro-version">Versão do Roteiro</label>
+              <select id="roteiro-version" class="input-select" style="width: 100%; padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-muted); background-color: var(--surface-core); color: var(--text-primary); font-family: inherit; font-size: 0.9rem; margin-top: 0.5rem;">
+                <option value="">Selecione uma versão...</option>
+              </select>
+            </div>
+
+            <button id="load-btn" class="btn btn-primary" style="margin-top: 1.5rem;" disabled>
+              Iniciar Treinamento
+              <span class="btn-inner-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+              </span>
+            </button>
+          </div>
+
+          <!-- Improvement 6: Loading state with spinner and status message -->
+          <div id="loading-state" class="loading-state" style="display: none;" aria-live="polite" aria-busy="true">
+            <div class="spinner" aria-hidden="true"></div>
+            <span id="loading-message">Processando slides em Alta Definição e carregando IA… Isso pode levar alguns segundos.</span>
+          </div>
+        </div>
+
+          <!-- Improvement 8: keyboard shortcuts as <kbd> elements -->
+          <div class="setup-shortcuts-hint">
+            <span class="timer-label">Atalhos durante o ensaio:</span>
+            <span><kbd>Espaço</kbd> Iniciar / Pausar</span>
+            <span><kbd>→</kbd> Próximo slide</span>
+            <span><kbd>←</kbd> Slide anterior</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 2. TRAINING HUD VIEW (Active training) -->
+    <main id="train-view" class="dashboard-grid" style="display: none;">
+
+      <!-- Left side: Slides and controls -->
+      <section class="slide-panel">
+        <div class="double-bezel">
+          <div class="double-bezel-inner double-bezel-inner--flush">
+            <div class="slide-viewport">
+              <!-- Tier B: Skeleton loading for speed perception -->
+              <div id="slide-skeleton" class="skeleton-loader" aria-hidden="true"></div>
+              <!-- Improvement 13: alt text updated dynamically to "Slide N de M" -->
+              <img id="slide-img" src="" alt="Aguardando slide…" style="display: none;">
+              <div id="slide-number-overlay" class="slide-number-overlay mono-num" style="display: none;">
+                Slide 1/1
+              </div>
+              <div id="slide-swipe-hint" class="slide-swipe-hint">
+                &larr; Deslize para navegar &rarr;
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls HUD -->
+        <div class="double-bezel">
+          <div class="double-bezel-inner double-bezel-inner--controls">
+            <div class="hud-bar">
+              <div class="hud-timers">
+                <div class="timer-box">
+                  <span class="timer-label">Tempo no Slide</span>
+                  <span id="slide-timer" class="timer-value mono-num">00:00</span>
+                </div>
+                <!-- Bug-fix: removed inline style="margin-left: 2rem;" — handled via hud-timers gap -->
+                <div class="timer-box">
+                  <span class="timer-label">Tempo Total</span>
+                  <span id="total-timer" class="timer-value mono-num">00:00</span>
+                </div>
+              </div>
+
+              <div class="hud-controls">
+                <button id="prev-btn" class="btn-icon" aria-label="Slide anterior" title="Slide Anterior">
+                  <!-- Left arrow / previous -->
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </button>
+                <!-- Bug 2 fix: play button uses distinct play/pause SVG (toggled by JS) -->
+                <button id="play-btn" class="btn-icon btn-icon--accent" aria-label="Iniciar ou pausar ensaio" title="Iniciar/Pausar Ensaio">
+                  <!-- Play icon (default state) -->
+                  <svg id="play-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <!-- Pause icon (running state, hidden by default) -->
+                  <svg id="pause-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display: none;">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                  </svg>
+                </button>
+                <!-- Bug 2 fix: next button uses a distinct "skip forward" icon (arrow + bar) -->
+                <button id="next-btn" class="btn-icon" aria-label="Próximo slide" title="Próximo Slide">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                    <line x1="20" y1="6" x2="20" y2="18"></line>
+                  </svg>
+                </button>
+                <button id="reset-btn" class="btn btn-secondary" style="margin-left: 0.5rem;" title="Reiniciar este ensaio (zerar tempos e progresso)">
+                  Reiniciar
+                </button>
+                <button id="stop-btn" class="btn btn-danger" style="margin-left: 0.5rem;">Relatório Final</button>
+                <button id="back-home-btn" class="btn btn-secondary" style="margin-left: 0.5rem;" title="Interromper e voltar ao Início">
+                  Voltar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live transcript + Warning alerts -->
+        <div class="live-feedback-container">
+          <!-- Improvement 11: role="alert" for deviation banner -->
+          <div id="deviation-banner" class="deviation-alert" role="alert" aria-live="assertive">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <p><strong>Desvio detectado:</strong> Você está fora do roteiro planejado para este slide.</p>
+          </div>
+          <!-- Improvement 11: role="status" + aria-live="polite" for transcript -->
+          <div class="live-transcript" id="live-transcript" aria-live="polite">
+            A transcrição do seu ensaio aparecerá aqui em tempo real...
+            <div id="mic-indicator" class="mic-status-indicator" style="display: none;" title="Microfone Ativo" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right side: Script checklist -->
+      <aside class="sidebar-panel">
+        <div class="double-bezel sidebar-bezel">
+          <div class="double-bezel-inner">
+            <div class="sidebar-title">
+              <h3 id="slide-title-label">Slide 1: Introdução</h3>
+              <p>Tópicos a cobrir nesta tela</p>
+            </div>
+
+            <!-- Prompter text for Guided Mode -->
+            <div id="script-prompter" class="script-prompter" style="display: none; max-height: 200px; overflow-y: auto; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 6px; margin-bottom: 1rem; font-size: 0.95rem; line-height: 1.5; color: var(--fg); border: 1px solid var(--border);">
+              <!-- Script text goes here -->
+            </div>
+
+            <!-- Topics list: populated ONCE per slide change; status updated in-place each tick -->
+            <div id="topic-list" class="topic-list" role="list" aria-label="Tópicos do slide">
+              <!-- Dynamically populated -->
+            </div>
+
+            <!-- Adherence Bar -->
+            <div class="adherence-container">
+              <div class="adherence-row">
+                <span class="timer-label">Aderência do Slide <span id="adherence-fraction" style="text-transform: none; font-weight: 500; color: var(--text-primary); margin-left: 0.5rem;">(0/0 tópicos)</span></span>
+                <span id="adherence-val" class="mono-num adherence-val">0%</span>
+              </div>
+              <div class="adherence-bar-wrapper">
+                <div id="adherence-fill" class="adherence-bar-fill green"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 3. REPORT VIEW (Session result) -->
+    <main id="report-view" class="report-container" style="display: none;">
+      <div class="report-header">
+        <div class="report-title">
+          <h2>Análise do Ensaio</h2>
+          <p id="report-date-label">Ensaio finalizado em 24/06/2026</p>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+          <button id="redo-run-btn" class="btn btn-secondary" title="Refazer o ensaio com os mesmos arquivos">Refazer Ensaio</button>
+          <button id="new-run-btn" class="btn btn-primary" title="Iniciar novo ensaio com outros arquivos">Novo Ensaio</button>
+        </div>
+      </div>
+
+      <!-- Summary metrics cards -->
+      <!-- Bug 1 fix: </div> closing report-summary-cards added after third card -->
+      <div class="report-summary-cards">
+        <div class="double-bezel">
+          <div class="double-bezel-inner report-card">
+            <span class="timer-label">Aderência Global</span>
+            <div id="rep-coverage-val" class="report-card-val mono-num">0%</div>
+          </div>
+        </div>
+        <div class="double-bezel">
+          <div class="double-bezel-inner report-card">
+            <span class="timer-label">Duração Total</span>
+            <div id="rep-duration-val" class="report-card-val mono-num">00:00</div>
+          </div>
+        </div>
+        <div class="double-bezel">
+          <div class="double-bezel-inner report-card">
+            <span class="timer-label">Desvios de Assunto</span>
+            <div id="rep-deviations-val" class="report-card-val mono-num">0</div>
+          </div>
+        </div>
+      </div><!-- end .report-summary-cards — Bug 1 fixed -->
+
+      <!-- Evolution trends section (hidden if no history) -->
+      <div id="evolution-section" class="double-bezel" style="display: none;">
+        <div class="double-bezel-inner evolution-inner">
+          <h3 class="evolution-heading">Evolução vs. Ensaios Anteriores</h3>
+          <p id="evolution-text" class="evolution-text"></p>
+        </div>
+      </div>
+
+      <!-- Slides Recomendados para Revisão e Melhoria -->
+      <div id="report-struggled-section" class="double-bezel" style="display: none;">
+        <div class="double-bezel-inner" style="padding: 1.5rem;">
+          <h3 class="slides-detail-heading" style="margin-bottom: 1.25rem;">Slides com Maior Dificuldade e Pontos de Melhoria</h3>
+          <div id="report-struggled-list" class="report-slides-list">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed review per slide -->
+      <div class="double-bezel">
+        <div class="double-bezel-inner">
+          <h3 class="slides-detail-heading">Detalhamento por Slide</h3>
+          <div id="report-slides-list" class="report-slides-list">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Toast Notification Container (System Feedback) -->
+  <div id="toast-container" class="toast-container" aria-live="assertive"></div>
+
+  <!-- WebSocket + UI Controller Script -->
+  <script>
+    let ws = null;
+    let slideImages = {}; // slide_index -> base64
+    let currentSlideIndex = 1;
+    let lastRenderedSlideIndex = null; // Bug 3 fix: track last rendered slide
+    let renderedTopicsSlide = null;    // Bug 3 fix: track which slide owns current topic DOM
+    let maxSlides = 1;
+    let isRunning = false;
+
+    // Improvement 5: single source of truth for active view
+    let currentView = 'setup'; // 'setup' | 'hud' | 'report'
+
+    function showToast(message, isError=true) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${isError ? 'toast-error' : 'toast-success'}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      
+      // Trigger animation
+      setTimeout(() => toast.classList.add('show'), 10);
+      
+      // Remove after 5s
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 400);
+      }, 5000);
+    }
+
+    // Validação de Prevenção de Erros & Progressive Disclosure (Hick's Law)
+    function validateSetupForm() {
+      const pdf = document.getElementById("pdf-path").value.trim();
+      const roteiro = document.getElementById("roteiro-path").value.trim();
+      const loadBtn = document.getElementById("load-btn");
+      const progOptions = document.getElementById("progressive-options");
+      
+      const isReady = !!(pdf && roteiro);
+      loadBtn.disabled = !isReady;
+      
+      const isVisible = progOptions.style.display !== "none" && progOptions.style.display !== "";
+      
+      if (isReady && !isVisible) {
+        progOptions.style.display = "block";
+        // Trigger animation
+        void progOptions.offsetWidth;
+        progOptions.style.animation = "fadeSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards";
+      } else if (!isReady && isVisible) {
+        progOptions.style.display = "none";
+        // Reset version group when files are cleared
+        document.getElementById("version-group").style.display = "none";
+        document.getElementById("roteiro-version").innerHTML = '<option value="">Selecione uma versão...</option>';
+      }
+    }
+
+    // UI Navigation
+    function showView(viewId) {
+      const views = {
+        'setup': document.getElementById("setup-view"),
+        'hud': document.getElementById("train-view"),
+        'report': document.getElementById("report-view")
+      };
+
+      for (const [id, el] of Object.entries(views)) {
+        if (id === viewId) {
+          // preserve grid layout for HUD
+          el.style.display = id === 'hud' ? 'grid' : 'block';
+          // Trigger reflow to restart animation
+          void el.offsetWidth;
+          el.style.animation = "fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards";
+        } else {
+          el.style.display = 'none';
+        }
+      }
+      currentView = viewId;
+    }
+
+    // Connect to local python WebSocket server
+    function connect() {
+      const connIndicator = document.getElementById("connection-indicator");
+      
+      // Improvement: Dynamic websocket host for Local Network access
+      const wsHost = window.location.hostname || "localhost";
+      ws = new WebSocket("ws://" + wsHost + ":8765");
+
+      ws.onopen = () => {
+        connIndicator.textContent = "Conectado";
+        connIndicator.classList.add('connection-indicator--online');
+        connIndicator.classList.remove('connection-indicator--offline');
+        console.log("WebSocket connected.");
+      };
+
+      ws.onclose = () => {
+        connIndicator.textContent = "Desconectado. Reconectando…";
+        connIndicator.classList.add('connection-indicator--offline');
+        connIndicator.classList.remove('connection-indicator--online');
+        console.log("WebSocket disconnected. Reconnecting in 2s...");
+        setTimeout(connect, 2000);
+      };
+
+      ws.onerror = (err) => {
+        console.error("WebSocket error:", err);
+      };
+
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        handleMessage(msg);
+      };
+    }
+
+    function handleMessage(msg) {
+      if (msg.type === "project_loaded") {
+        console.log("Project loaded:", msg);
+        maxSlides = msg.num_slides;
+        currentSlideIndex = 1;
+        lastRenderedSlideIndex = null;
+        renderedTopicsSlide = null;
+
+        // Hide loading state
+        document.getElementById("loading-state").style.display = "none";
+        document.getElementById("load-btn").textContent = "Iniciar Treinamento";
+        validateSetupForm();
+
+        showView('hud');
+        document.getElementById("calibration-section").style.display = "flex";
+      }
+      else if (msg.type === "slide_image") {
+        slideImages[msg.slide_index] = msg.image;
+        if (msg.slide_index === currentSlideIndex) {
+          updateSlideImageView();
+        }
+      }
+      else if (msg.type === "state") {
+        updateHUD(msg.data);
+      }
+      else if (msg.type === "report") {
+        showReport(msg.data);
+      }
+      else if (msg.type === "error") {
+        showToast(msg.message, true);
+        document.getElementById("loading-state").style.display = "none";
+        document.getElementById("load-btn").textContent = "Iniciar Treinamento";
+        validateSetupForm();
+      }
+      else if (msg.type === "file_picked") {
+        const pathInput = document.getElementById(msg.target);
+        if (pathInput) {
+          // Use the installed custom setter so it triggers updateUI + validateSetupForm
+          const descriptor = Object.getOwnPropertyDescriptor(pathInput, 'value');
+          if (descriptor && descriptor.set) {
+            descriptor.set.call(pathInput, msg.path);
+          } else {
+            // Fallback: trigger manually
+            const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+            nativeSetter.call(pathInput, msg.path);
+            pathInput.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      }
+      else if (msg.type === "last_project_config") {
+        console.log("Pre-filling project config from server:", msg);
+        if (msg.pdf_path) {
+          const pdfInput = document.getElementById("pdf-path");
+          pdfInput.value = msg.pdf_path;
+        }
+        if (msg.roteiro_path) {
+          const roteiroInput = document.getElementById("roteiro-path");
+          roteiroInput.value = msg.roteiro_path;
+        }
+        if (msg.mode) {
+          const radio = document.querySelector(`input[name="train-mode"][value="${msg.mode}"]`);
+          if (radio) {
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change'));
+          }
+        }
+        if (msg.version) {
+          window.lastSelectedVersion = msg.version;
+        }
+      }
+      else if (msg.type === "roteiro_versions") {
+        const versionSelect = document.getElementById("roteiro-version");
+        const versionGroup = document.getElementById("version-group");
+        versionSelect.innerHTML = '<option value="">Selecione uma versão...</option>';
+        if (msg.versions && msg.versions.length > 0) {
+          msg.versions.forEach(v => {
+            const opt = document.createElement("option");
+            opt.value = v;
+            opt.textContent = `Versão ${v}`;
+            versionSelect.appendChild(opt);
+          });
+          // Auto-select first version OR the pre-filled version if it exists
+          if (window.lastSelectedVersion && msg.versions.includes(window.lastSelectedVersion.toString())) {
+            versionSelect.value = window.lastSelectedVersion;
+            window.lastSelectedVersion = null; // Clear it
+          } else {
+            versionSelect.value = msg.versions[0];
+          }
+          // Show the version selector if in guided mode
+          const mode = document.querySelector('input[name="train-mode"]:checked');
+          if (mode && mode.value === 'guided') {
+            versionGroup.style.display = 'block';
+          }
+        } else {
+          versionGroup.style.display = 'none';
+        }
+      }
+    }
+
+    function updateSlideImageView() {
+      const img = document.getElementById("slide-img");
+      const skeleton = document.getElementById("slide-skeleton");
+      const overlay = document.getElementById("slide-number-overlay");
+      
+      // Bug 3 fix: only update img.src when slide index actually changed
+      if (currentSlideIndex === lastRenderedSlideIndex) return;
+      lastRenderedSlideIndex = currentSlideIndex;
+
+      if (slideImages[currentSlideIndex]) {
+        // Spatial continuity: apply fading class first
+        img.classList.add("fading");
+        
+        setTimeout(() => {
+          img.onload = () => {
+            img.classList.remove("fading");
+            skeleton.style.display = "none";
+            img.style.display = "block";
+            overlay.style.display = "block";
+            img.onload = null; // clean up handler
+          };
+          img.src = "data:image/png;base64," + slideImages[currentSlideIndex];
+        }, 120); // Sync with CSS --dur-fast (150ms)
+      } else {
+        img.src = "";
+        skeleton.style.display = "block";
+        img.style.display = "none";
+        overlay.style.display = "none";
+      }
+      // Improvement 13: update alt text dynamically
+      img.alt = `Slide ${currentSlideIndex} de ${maxSlides}`;
+      overlay.textContent = `Slide ${currentSlideIndex}/${maxSlides}`;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // Bug 3 fix: render topics list only when slide changes; update in-place on subsequent ticks
+    function renderTopicsForSlide(topics) {
+      const listContainer = document.getElementById("topic-list");
+      listContainer.innerHTML = "";
+
+      if (topics && topics.length > 0) {
+        topics.forEach((t, i) => {
+          const item = document.createElement("div");
+          item.className = `topic-item ${t.status}`;
+          item.setAttribute("data-topic-index", i);
+          item.setAttribute("role", "listitem");
+
+          const ind = document.createElement("div");
+          ind.className = "topic-indicator";
+          ind.setAttribute("aria-hidden", "true");
+
+          const text = document.createElement("span");
+          text.className = "topic-text";
+          text.textContent = t.primary;
+
+          item.appendChild(ind);
+          item.appendChild(text);
+
+          if (t.is_high_weight) {
+            const badge = document.createElement("span");
+            badge.className = "topic-weight-badge topic-weight-badge--important";
+            badge.textContent = "Importante";
+            item.appendChild(badge);
+          }
+
+          listContainer.appendChild(item);
+        });
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "topic-list-empty";
+        empty.textContent = "Nenhum tópico planejado para este slide.";
+        listContainer.appendChild(empty);
+      }
+    }
+
+    function updateTopicsInPlace(topics) {
+      const listContainer = document.getElementById("topic-list");
+      const items = listContainer.querySelectorAll(".topic-item");
+
+      if (!topics || topics.length === 0 || items.length !== topics.length) {
+        // Mismatch — re-render (shouldn't happen normally)
+        renderTopicsForSlide(topics);
+        return;
+      }
+
+      topics.forEach((t, i) => {
+        const item = items[i];
+        // Only update className if status changed (avoids style recalc when stable)
+        const newClass = `topic-item ${t.status}`;
+        if (item.className !== newClass) {
+          item.className = newClass;
+        }
+      });
+    }
+
+    function updateHUD(data) {
+      const newSlide = data.current_slide_index;
+      const slideChanged = newSlide !== currentSlideIndex;
+      currentSlideIndex = newSlide;
+
+      // Wrap DOM modifications in requestAnimationFrame for 60fps frame consistency
+      requestAnimationFrame(() => {
+        // Bug 3 fix: only update image when slide changes
+        if (slideChanged) {
+          updateSlideImageView();
+        }
+
+        // Update session state indicator in header
+        const stateInd = document.getElementById("session-state-indicator");
+        if (data.status === "RUNNING") {
+          stateInd.style.display = "inline-block";
+          stateInd.textContent = "Gravando";
+          stateInd.className = "status-badge status-badge--covered";
+        } else if (data.status === "PAUSED") {
+          stateInd.style.display = "inline-block";
+          stateInd.textContent = "Pausado";
+          stateInd.className = "status-badge status-badge--shallow";
+        } else {
+          stateInd.style.display = "none";
+        }
+
+        // Update timers
+        const timerElement = document.getElementById("slide-timer");
+        if (data.target_seconds && data.target_seconds > 0) {
+          timerElement.textContent = `${formatTime(data.slide_time)} / ~${formatTime(data.target_seconds)}`;
+          if (data.slide_time > data.target_seconds * 1.3) {
+            timerElement.style.color = "var(--accent-alert)";
+          } else if (data.slide_time > data.target_seconds) {
+            timerElement.style.color = "var(--accent-warning)";
+          } else {
+            timerElement.style.color = "var(--text-primary)";
+          }
+        } else {
+          timerElement.textContent = formatTime(data.slide_time);
+          timerElement.style.color = "var(--text-primary)";
+        }
+        document.getElementById("total-timer").textContent = formatTime(data.total_time);
+
+        // Update adherence
+        document.getElementById("adherence-val").textContent = `${data.slide_adherence}%`;
+        const fill = document.getElementById("adherence-fill");
+        fill.style.width = `${data.slide_adherence}%`;
+        fill.className = `adherence-bar-fill ${data.slide_adherence_color}`;
+        
+        let covered = 0;
+        let totalTopics = data.topics ? data.topics.length : 0;
+        if (data.topics) {
+          covered = data.topics.filter(t => t.status === "covered").length;
+        }
+        document.getElementById("adherence-fraction").textContent = `(${covered}/${totalTopics} tópicos)`;
+
+        // Bug 2 fix: update play/pause icons via display toggle
+        const playIcon = document.getElementById("play-icon");
+        const pauseIcon = document.getElementById("pause-icon");
+        const playBtn = document.getElementById("play-btn");
+        const micIndicator = document.getElementById("mic-indicator");
+        if (data.status === "RUNNING") {
+          playIcon.style.display = "none";
+          pauseIcon.style.display = "";
+          playBtn.setAttribute("aria-label", "Pausar ensaio");
+          micIndicator.style.display = "block";
+          playBtn.classList.remove("pulse-ready");
+          isRunning = true;
+        } else {
+          playIcon.style.display = "";
+          pauseIcon.style.display = "none";
+          playBtn.setAttribute("aria-label", "Iniciar ensaio");
+          micIndicator.style.display = "none";
+          isRunning = false;
+
+          // If the project is loaded but we haven't started, add the idle prompt animation
+          if (data.status === "IDLE" || data.status === "PAUSED") {
+            playBtn.classList.add("pulse-ready");
+          } else {
+            playBtn.classList.remove("pulse-ready");
+          }
+        }
+
+        // Update transcript
+        const trans = document.getElementById("live-transcript");
+        if (data.recent_transcript) {
+          trans.textContent = data.recent_transcript;
+        }
+
+        // Update deviation flash
+        const banner = document.getElementById("deviation-banner");
+        banner.style.display = data.has_deviation ? "flex" : "none";
+
+        // Display logic based on Mode
+        const prompter = document.getElementById("script-prompter");
+        const topicList = document.getElementById("topic-list");
+        
+        if (data.mode === "free") {
+          prompter.style.display = "none";
+          topicList.style.display = "none";
+        } else {
+          topicList.style.display = "block";
+          if (data.script_text) {
+            prompter.style.display = "block";
+            prompter.innerHTML = data.script_text.replace(/\n/g, '<br>');
+          } else {
+            prompter.style.display = "none";
+          }
+        }
+
+        // Bug 3 fix: rebuild list only when slide changes; update in-place otherwise
+        if (slideChanged || renderedTopicsSlide !== currentSlideIndex) {
+          renderTopicsForSlide(data.topics);
+          renderedTopicsSlide = currentSlideIndex;
+        } else {
+          updateTopicsInPlace(data.topics);
+        }
+      });
+    }
+
+    function showReport(data) {
+      document.getElementById("calibration-section").style.display = "none";
+      showView('report');
+
+      // Fill summary
+      document.getElementById("rep-coverage-val").textContent = `${data.coverage_pct.toFixed(0)}%`;
+      document.getElementById("rep-duration-val").textContent = formatTime(data.total_time);
+      document.getElementById("rep-deviations-val").textContent = data.deviations_count;
+      document.getElementById("report-date-label").textContent = `Ensaio finalizado em ${data.date}`;
+
+      // Fill evolution if available
+      const evolSec = document.getElementById("evolution-section");
+      if (data.evolution) {
+        evolSec.style.display = "block";
+        const covDelta = data.evolution.coverage_delta >= 0 ? `+${data.evolution.coverage_delta.toFixed(1)}%` : `${data.evolution.coverage_delta.toFixed(1)}%`;
+        const timeDelta = data.evolution.time_delta >= 0 ? `+${data.evolution.time_delta.toFixed(1)}s` : `${data.evolution.time_delta.toFixed(1)}s`;
+        const devDelta = data.evolution.deviations_delta >= 0 ? `+${data.evolution.deviations_delta.toFixed(0)}` : `${data.evolution.deviations_delta.toFixed(0)}`;
+
+        let covColor = data.evolution.coverage_delta >= 0 ? "var(--accent-active)" : "var(--accent-alert)";
+        let timeColor = "var(--text-primary)";
+        let devColor = data.evolution.deviations_delta <= 0 ? "var(--accent-active)" : "var(--accent-alert)";
+
+        document.getElementById("evolution-text").innerHTML = `
+          Em comparação com a média de seus <strong class="mono-num">${data.evolution.history_count - 1}</strong> ensaios anteriores:<br>
+          &bull; Aderência: <strong class="mono-num" style="color: ${covColor}">${covDelta}</strong><br>
+          &bull; Duração total: <strong class="mono-num" style="color: ${timeColor}">${timeDelta}</strong><br>
+          &bull; Desvios de assunto: <strong class="mono-num" style="color: ${devColor}">${devDelta}</strong>
+        `;
+      } else {
+        evolSec.style.display = "none";
+      }
+
+      // Populate struggled slides list
+      const struggledContainer = document.getElementById("report-struggled-list");
+      const struggledSection = document.getElementById("report-struggled-section");
+      struggledContainer.innerHTML = "";
+
+      if (data.struggled_slides && data.struggled_slides.length > 0) {
+        struggledSection.style.display = "block";
+        data.struggled_slides.forEach((s) => {
+          const item = document.createElement("div");
+          item.className = "report-slide-item struggled-slide-card";
+
+          // Title & target meta
+          const header = document.createElement("div");
+          header.className = "struggled-slide-title";
+          
+          const title = document.createElement("h4");
+          title.textContent = `Slide ${s.index}: ${s.title}`;
+          
+          const timeMeta = document.createElement("div");
+          timeMeta.className = "report-slide-meta";
+          const targetStr = s.target_seconds > 0 ? ` / Alvo: ${s.target_seconds}s` : "";
+          timeMeta.innerHTML = `Tempo: <strong class="mono-num">${s.time_s.toFixed(1)}s</strong>${targetStr}`;
+          
+          header.appendChild(title);
+          header.appendChild(timeMeta);
+          item.appendChild(header);
+
+          // Reasons
+          const reasonsContainer = document.createElement("div");
+          reasonsContainer.className = "struggled-reasons";
+          s.reasons.forEach((r) => {
+            const reasonItem = document.createElement("div");
+            reasonItem.className = "struggled-reason-item";
+            reasonItem.textContent = r;
+            reasonsContainer.appendChild(reasonItem);
+          });
+          item.appendChild(reasonsContainer);
+
+          // Improvements box
+          if (s.improvements && s.improvements.length > 0) {
+            const impBox = document.createElement("div");
+            impBox.className = "struggled-improvements";
+            
+            const impHeading = document.createElement("h5");
+            impHeading.textContent = "Ações Sugeridas para Melhoria";
+            impBox.appendChild(impHeading);
+            
+            const impList = document.createElement("div");
+            impList.className = "struggled-improvements-list";
+            s.improvements.forEach((imp) => {
+              const impItem = document.createElement("div");
+              impItem.className = "struggled-improvement-item";
+              impItem.textContent = imp;
+              impList.appendChild(impItem);
+            });
+            impBox.appendChild(impList);
+            item.appendChild(impBox);
+          }
+
+          struggledContainer.appendChild(item);
+        });
+      } else {
+        // Show congratulatory card
+        struggledSection.style.display = "block";
+        const congrats = document.createElement("div");
+        congrats.className = "report-slide-item congrats-card";
+        congrats.innerHTML = `
+          <div class="congrats-title">Excelente foco em todos os slides!</div>
+          <div class="congrats-text">Todos os slides foram apresentados com excelente fluxo de tempo, sem desvios de assunto e com boa cobertura dos tópicos planejados. Continue assim!</div>
+        `;
+        struggledContainer.appendChild(congrats);
+      }
+
+      // Populate slides list
+      const listContainer = document.getElementById("report-slides-list");
+      listContainer.innerHTML = "";
+
+      data.slides.forEach((s) => {
+        const item = document.createElement("div");
+        item.className = "report-slide-item";
+
+        // Header row
+        const row = document.createElement("div");
+        row.className = "report-slide-header";
+
+        const title = document.createElement("h4");
+        title.textContent = `Slide ${s.index}: ${s.title}`;
+
+        const meta = document.createElement("div");
+        meta.className = "report-slide-meta";
+        meta.innerHTML = `
+          <span>Tempo: <strong class="mono-num">${s.time_s.toFixed(1)}s</strong></span>
+          <span>Aderência: <strong class="mono-num report-adherence-val">${s.adherence.toFixed(0)}%</strong></span>
+        `;
+
+        row.appendChild(title);
+        row.appendChild(meta);
+        item.appendChild(row);
+
+        // Topics grid
+        const grid = document.createElement("div");
+        grid.className = "report-topics-grid";
+
+        s.topics.forEach((t) => {
+          const box = document.createElement("div");
+          box.className = `report-topic-box ${t.status}`;
+
+          // Improvement 7: text labels instead of emoji for status
+          let statusLabel = "Não abordado";
+          let statusClass = "status-badge status-badge--open";
+          if (t.status === "covered") { statusLabel = "Abordado"; statusClass = "status-badge status-badge--covered"; }
+          if (t.status === "shallow") { statusLabel = "Superficial"; statusClass = "status-badge status-badge--shallow"; }
+
+          const header = document.createElement("div");
+          header.className = "report-topic-header";
+          header.innerHTML = `
+            <strong>${t.primary}</strong>
+            <span class="${statusClass}" aria-label="Status: ${statusLabel}">${statusLabel}</span>
+          `;
+          box.appendChild(header);
+
+          if (t.recommendation) {
+            const rec = document.createElement("div");
+            rec.className = "report-recommendation";
+            rec.textContent = t.recommendation;
+            box.appendChild(rec);
+          }
+
+          grid.appendChild(box);
+        });
+
+        item.appendChild(grid);
+        listContainer.appendChild(item);
+      });
+    }
+
+    // Improvement 4 & 5: File picker and Drag & Drop wiring
+    function setupFilePicker(zoneId, pickBtnId, pathInputId, displayId, clearBtnId, emptyStateId, selectedStateId, allowedExts) {
+      const zone = document.getElementById(zoneId);
+      const pickBtn = document.getElementById(pickBtnId);
+      const pathInput = document.getElementById(pathInputId);
+      const clearBtn = document.getElementById(clearBtnId);
+      const emptyState = document.getElementById(emptyStateId);
+      const selectedState = document.getElementById(selectedStateId);
+      
+      // Click anywhere on the zone card to pick file (except on the clear button)
+      zone.addEventListener("click", (e) => {
+        if (e.target.closest(`#${clearBtnId}`)) return;
+        ws.send(JSON.stringify({ type: "request_file_picker", target: pathInputId }));
+      });
+      
+      // Clear button
+      clearBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        pathInput.value = ""; // setter handles UI
+      });
+
+      // Drag and Drop (Interaction Cost / Fricção)
+      zone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        zone.classList.add("drag-over");
+      });
+      zone.addEventListener("dragleave", () => {
+        zone.classList.remove("drag-over");
+      });
+      zone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zone.classList.remove("drag-over");
+        
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          const file = e.dataTransfer.files[0];
+          const ext = file.name.split('.').pop().toLowerCase();
+          
+          if (allowedExts.includes(ext)) {
+            // Note: browser JS cannot easily get absolute path due to security. 
+            // In a real local webview or using File API we might have path property.
+            // Assuming pywebview injects `path` or we just rely on standard path.
+            if (file.path) {
+              pathInput.value = file.path;
+            } else {
+              showToast("Arraste apenas no modo aplicativo nativo. No navegador, use o botão.", true);
+            }
+          } else {
+            showToast(`Arquivo inválido. É esperado: ${allowedExts.join(', ')}`, true);
+          }
+        }
+      });
+
+      // UI Update logic
+      function updateUI(v) {
+        const display = document.getElementById(displayId);
+        if (v) {
+          display.textContent = v.split(/[\\/]/).pop();
+          emptyState.style.display = "none";
+          selectedState.style.display = "flex";
+        } else {
+          display.textContent = "Nenhum arquivo selecionado";
+          emptyState.style.display = "flex";
+          selectedState.style.display = "none";
+        }
+        validateSetupForm();
+        
+        if (pathInputId === "roteiro-path" && v) {
+          ws.send(JSON.stringify({ type: "get_roteiro_versions", roteiro_path: v }));
+        } else if (pathInputId === "roteiro-path" && !v) {
+          const versionSelect = document.getElementById("roteiro-version");
+          versionSelect.innerHTML = '<option value="">Selecione uma versão...</option>';
+        }
+      }
+
+      // Allow direct typing via the hidden input (programmatic access)
+      pathInput.addEventListener("input", () => {
+        updateUI(pathInput.value.trim());
+      });
+      
+      // Override to update display on programmatic change
+      const originalSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+      const originalGetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").get;
+      Object.defineProperty(pathInput, "value", {
+        get: function() {
+          return originalGetter.call(this);
+        },
+        set: function(val) {
+          originalSetter.call(this, val);
+          updateUI(val);
+        },
+        configurable: true
+      });
+    }
+
+    setupFilePicker("pdf-drop-zone", "pdf-pick-btn", "pdf-path", "pdf-path-display", "pdf-clear-btn", "pdf-empty-state", "pdf-selected-state", ["pdf", "pptx", "ppt"]);
+    setupFilePicker("roteiro-drop-zone", "roteiro-pick-btn", "roteiro-path", "roteiro-path-display", "roteiro-clear-btn", "roteiro-empty-state", "roteiro-selected-state", ["md", "json"]);
+
+    // UI Listeners
+    document.getElementById("load-btn").addEventListener("click", () => {
+      const pdf = document.getElementById("pdf-path").value.trim();
+      const roteiro = document.getElementById("roteiro-path").value.trim();
+      const mode = document.querySelector('input[name="train-mode"]:checked').value;
+      const version = document.getElementById("roteiro-version").value;
+
+      if (!pdf || !roteiro) {
+        showToast("Selecione o arquivo PDF e o roteiro antes de continuar.", true);
+        return;
+      }
+
+      // Show loading state (Improvement 6)
+      document.getElementById("load-btn").disabled = true;
+      document.getElementById("load-btn").textContent = "Processando…";
+      const loadingState = document.getElementById("loading-state");
+      document.getElementById("loading-message").textContent = "Processando slides em Alta Definição (HD) e carregando IA… Isso pode levar alguns segundos.";
+      loadingState.style.display = "flex";
+
+      ws.send(JSON.stringify({
+        type: "load_project",
+        pdf_path: pdf,
+        roteiro_path: roteiro,
+        mode: mode,
+        version: version
+      }));
+    });
+
+    // Handle train mode toggle UI
+    document.querySelectorAll('input[name="train-mode"]').forEach(radio => {
+      radio.addEventListener("change", (e) => {
+        const versionGroup = document.getElementById("version-group");
+        if (e.target.value === "guided") {
+          versionGroup.style.display = "block";
+        } else {
+          versionGroup.style.display = "none";
+        }
+        // Save to localStorage
+        localStorage.setItem("trainMode", e.target.value);
+      });
+    });
+    // Trigger initial state (safe: progressive-options may be hidden)
+    const initialModeEl = document.querySelector('input[name="train-mode"]:checked');
+    const initialMode = initialModeEl ? initialModeEl.value : 'guided';
+    // version-group is inside progressive-options, only show when options are visible
+    // It will be shown dynamically by roteiro_versions handler
+
+    document.getElementById("play-btn").addEventListener("click", () => {
+      // #6 Latency hiding / #7 Optimistic UI: toggle immediately locally
+      const playIcon = document.getElementById("play-icon");
+      const pauseIcon = document.getElementById("pause-icon");
+      const playBtn = document.getElementById("play-btn");
+      const micIndicator = document.getElementById("mic-indicator");
+      const stateInd = document.getElementById("session-state-indicator");
+
+      if (isRunning) {
+        // Optimistically pause
+        playIcon.style.display = "";
+        pauseIcon.style.display = "none";
+        playBtn.setAttribute("aria-label", "Iniciar ensaio");
+        micIndicator.style.display = "none";
+        playBtn.classList.add("pulse-ready");
+        
+        stateInd.style.display = "inline-block";
+        stateInd.textContent = "Pausado";
+        stateInd.className = "status-badge status-badge--shallow";
+        
+        isRunning = false;
+      } else {
+        // Optimistically start/resume
+        playIcon.style.display = "none";
+        pauseIcon.style.display = "";
+        playBtn.setAttribute("aria-label", "Pausar ensaio");
+        micIndicator.style.display = "block";
+        playBtn.classList.remove("pulse-ready");
+        
+        stateInd.style.display = "inline-block";
+        stateInd.textContent = "Gravando";
+        stateInd.className = "status-badge status-badge--covered";
+        
+        isRunning = true;
+      }
+      ws.send(JSON.stringify({ type: "toggle_play" }));
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      // #7 Optimistic UI: navigate slide immediately locally if possible
+      if (currentSlideIndex > 1) {
+        currentSlideIndex--;
+        updateSlideImageView();
+      }
+      ws.send(JSON.stringify({ type: "prev_slide" }));
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      // #7 Optimistic UI: navigate slide immediately locally if possible
+      if (currentSlideIndex < maxSlides) {
+        currentSlideIndex++;
+        updateSlideImageView();
+      }
+      ws.send(JSON.stringify({ type: "next_slide" }));
+    });
+
+    document.getElementById("stop-btn").addEventListener("click", () => {
+      ws.send(JSON.stringify({ type: "get_report" }));
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      if (confirm("Tem certeza que deseja reiniciar o ensaio atual? Isso apagará a gravação, os cronômetros e a cobertura.")) {
+        ws.send(JSON.stringify({ type: "reset_session" }));
+        showToast("Ensaio reiniciado com sucesso.", false);
+      }
+    });
+
+    document.getElementById("redo-run-btn").addEventListener("click", () => {
+      ws.send(JSON.stringify({ type: "reset_session" }));
+      showView('hud');
+      showToast("Prepare-se para refazer o ensaio!", false);
+    });
+
+    document.getElementById("back-home-btn").addEventListener("click", () => {
+      // User Control & Freedom: Voltar ao inicio sem report
+      if(ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "toggle_play" })); // pause if running
+      }
+      resetStateAndGoHome();
+    });
+
+    function resetStateAndGoHome() {
+      showView('setup');
+      // Clear data
+      slideImages = {};
+      lastRenderedSlideIndex = null;
+      renderedTopicsSlide = null;
+      document.getElementById("pdf-path").value = "";
+      document.getElementById("roteiro-path").value = "";
+      validateSetupForm();
+    }
+
+    document.getElementById("new-run-btn").addEventListener("click", () => {
+      resetStateAndGoHome();
+    });
+
+    // Sensitivity slider listener
+    const range = document.getElementById("sens-range");
+    const rangeVal = document.getElementById("sens-val");
+    
+    function updateSensitivityUI(val) {
+      const formatted = val.toFixed(2).replace(".", ",");
+      rangeVal.textContent = val.toFixed(2);
+      // Improvement 12: update aria-valuetext dynamically
+      range.setAttribute("aria-valuetext", `Sensibilidade ${formatted}`);
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "calibrate", threshold: val }));
+      }
+    }
+    
+    range.addEventListener("input", (e) => {
+      const val = parseFloat(e.target.value);
+      updateSensitivityUI(val);
+      localStorage.setItem("sensRange", val);
+    });
+
+    // Keyboard shortcuts — Improvement 5: use currentView variable
+    document.addEventListener("keydown", (e) => {
+      if (currentView === 'hud') {
+        if (e.code === "ArrowRight") {
+          ws.send(JSON.stringify({ type: "next_slide" }));
+        } else if (e.code === "ArrowLeft") {
+          ws.send(JSON.stringify({ type: "prev_slide" }));
+        } else if (e.code === "Space") {
+          e.preventDefault(); // prevent page scroll
+          ws.send(JSON.stringify({ type: "toggle_play" }));
+        }
+      }
+    });
+
+    // Tier B: Smart Defaults & State Persistence
+    document.addEventListener("DOMContentLoaded", () => {
+      const savedMode = localStorage.getItem("trainMode");
+      if (savedMode) {
+        const radio = document.querySelector(`input[name="train-mode"][value="${savedMode}"]`);
+        if (radio) {
+          radio.checked = true;
+          // trigger change to sync UI
+          radio.dispatchEvent(new Event('change'));
+        }
+      }
+      
+      const savedSens = localStorage.getItem("sensRange");
+      if (savedSens) {
+        range.value = savedSens;
+        updateSensitivityUI(parseFloat(savedSens));
+      }
+    });
+
+    // Tier S: Mobile Gesture-first UX
+    const slideViewport = document.querySelector('.slide-viewport');
+    let touchstartX = 0;
+    let touchstartY = 0;
+    let lastTap = 0;
+
+    slideViewport.addEventListener('touchstart', (e) => {
+      touchstartX = e.changedTouches[0].screenX;
+      touchstartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    slideViewport.addEventListener('touchend', (e) => {
+      if (currentView !== 'hud') return;
+      
+      const touchendX = e.changedTouches[0].screenX;
+      const touchendY = e.changedTouches[0].screenY;
+      const xDiff = touchendX - touchstartX;
+      const yDiff = touchendY - touchstartY;
+      
+      // Swipe Detection
+      if (Math.abs(xDiff) > Math.abs(yDiff) && Math.abs(xDiff) > 50) {
+        if (touchendX < touchstartX) {
+          ws.send(JSON.stringify({ type: "next_slide" }));
+        }
+        if (touchendX > touchstartX) {
+          ws.send(JSON.stringify({ type: "prev_slide" }));
+        }
+      }
+      
+      // Double Tap Detection
+      const currentTime = new Date().getTime();
+      const tapLength = currentTime - lastTap;
+      // If tap is very short interval, and it wasn't a long swipe
+      if (tapLength < 400 && tapLength > 0 && Math.abs(xDiff) < 20 && Math.abs(yDiff) < 20) {
+        ws.send(JSON.stringify({ type: "toggle_play" }));
+        e.preventDefault(); // stop zooming or other default double tap behaviors
+      }
+      lastTap = currentTime;
+    });
+
+    // Initialize connection
+    connect();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1444 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+/* Base Reset & Variables - Premium Dark Studio (Zinc-950) */
+:root {
+  --bg-color: #09090b; /* Zinc 950 - Darkest background */
+  --surface-base: #18181b; /* Zinc 900 - Outer panels */
+  --surface-core: #27272a; /* Zinc 800 - Inner elevated elements */
+  
+  --text-primary: #f4f4f5; /* Zinc 100 - High contrast text */
+  --text-secondary: #a1a1aa; /* Zinc 400 - Muted metadata */
+  
+  --border-muted: rgba(255, 255, 255, 0.08); /* 1px structural lines */
+  
+  /* Primary Accent - Emerald */
+  --accent-active: #059669; /* Emerald 600 - Sole vibrant color */
+  --accent-active-bg: rgba(5, 150, 105, 0.15);
+  --accent-active-text: #34d399;
+  
+  /* Alerts / States */
+  --accent-alert: #dc2626; /* Red 600 */
+  --accent-alert-bg: rgba(220, 38, 38, 0.1);
+  --accent-alert-text: #f87171;
+  
+  --accent-shallow-bg: rgba(217, 119, 6, 0.15); /* Amber */
+  --accent-shallow-text: #fbbf24;
+  --accent-warning: #d97706;
+
+  /* #22 Color State Semantics — functional state tokens */
+  --state-idle: var(--text-secondary);       /* System idle/waiting */
+  --state-active: var(--accent-active);      /* System running/processing */
+  --state-warn: var(--accent-warning);       /* Time warning */
+  --state-error: var(--accent-alert);        /* Error/critical */
+  --state-success: var(--accent-active-text);/* Covered/done */
+
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'Geist', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: 'Geist Mono', "SF Mono", "Courier New", Courier, monospace;
+  
+  /* Radius scale for Double-Bezel Architecture */
+  --radius-xs:  6px;
+  --radius-sm:  12px;
+  --radius-md:  16px;
+  --radius-lg:  24px;
+  --radius-xl:  32px;
+  --radius-2xl: 40px;
+
+  /* #20 Consistent Spacing System — 4px base grid */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+
+  /* #8 Motion Hierarchy — duration tokens */
+  --dur-micro:  80ms;  /* Button press, indicator toggle */
+  --dur-fast:   150ms; /* Focus ring, icon color */
+  --dur-normal: 280ms; /* Hover states, small expansions */
+  --dur-slow:   480ms; /* Toast, panel reveal */
+  --dur-page:   600ms; /* View transitions */
+
+  /* #4 Easing Curves — all named cubic-beziers */
+  --ease-spring:   cubic-bezier(0.16, 1, 0.3, 1);   /* Expo out — snappy panel reveal */
+  --ease-bounce:   cubic-bezier(0.68, -0.55, 0.265, 1.55); /* Spring — drag & drop */
+  --ease-out:      cubic-bezier(0.22, 1, 0.36, 1);  /* Smooth deceleration */
+  --ease-in-back:  cubic-bezier(0.6, -0.28, 0.74, 0.05); /* Element exit */
+  --ease-snappy:   cubic-bezier(0.32, 0.72, 0, 1);  /* Premium heavy feel */
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  /* HD Typographic rendering (high-end-visual-design) */
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ──────────────────────────────────────────────────────
+   Improvement 10: global :focus-visible for all interactive elements
+   ────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--accent-active);
+  outline-offset: 2px;
+}
+
+/* ──────────────────────────────────────────────────────
+   Toasts & System Feedback (Error Prevention & Recovery)
+   ────────────────────────────────────────────────────── */
+.toast-container {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 1rem 1.5rem;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  transform: translateX(120%);
+  opacity: 0;
+  transition: transform var(--dur-slow) var(--ease-spring), opacity var(--dur-slow) var(--ease-out);
+  pointer-events: auto;
+  border: 1px solid rgba(255,255,255,0.1);
+  will-change: transform, opacity;
+  contain: layout style;
+}
+
+.toast.show {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.toast-error {
+  background-color: var(--accent-alert);
+  animation: shake var(--dur-normal) var(--ease-out) both;
+}
+
+.toast-success {
+  background-color: var(--accent-active);
+}
+
+/* Typography elements */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessibility: visually hidden but accessible to screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Layout Architecture */
+.app-container {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  gap: 1.5rem;
+}
+
+/* Header Area */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background-color: var(--surface-base);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-lg);
+}
+
+.logo-section h1 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.logo-section p {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Improvement 9: connection indicator — extracted from inline style */
+.connection-indicator {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.connection-indicator--online {
+  color: var(--accent-active);
+}
+
+.connection-indicator--offline {
+  color: var(--accent-alert);
+}
+
+/* Setup Mode (Empty state layout) */
+#setup-view {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.setup-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 6rem 3rem; /* Macro whitespace */
+  text-align: center;
+  background-color: var(--surface-base);
+  border-radius: calc(var(--radius-2xl) - 0.375rem);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.05);
+  gap: 2.5rem;
+  max-width: 640px;
+  margin: auto;
+  width: 100%;
+  opacity: 0;
+  transform: translateY(12px);
+  will-change: transform, opacity;
+  contain: layout style;
+  animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* #30 Emotional micro-polish: celebrate on successful start */
+@keyframes celebrate {
+  0%   { transform: scale(1); }
+  25%  { transform: scale(1.04) rotate(-1deg); }
+  50%  { transform: scale(1.06) rotate(1deg); }
+  75%  { transform: scale(1.02) rotate(-0.5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* #19 Attention-guiding motion: pulse-ready for start button */
+@keyframes pulse-ready {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+  50%       { box-shadow: 0 0 0 8px rgba(5, 150, 105, 0.15); }
+}
+
+/* #24 Latency compensation: mic-active pulse */
+@keyframes pulse-mic {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.85); }
+}
+
+/* #3 Microinteraction: error shake */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 50%, 90% { transform: translateX(-6px); }
+  30%, 70% { transform: translateX(6px); }
+}
+
+/* #11 prefers-reduced-motion: disable all decorative animations */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.setup-title h2 {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.setup-title p {
+  color: var(--text-secondary);
+}
+
+.setup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.form-group label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+/* Improvement 4: Drag and Drop Zones */
+.drop-zone {
+  border: 2px dashed var(--border-muted);
+  border-radius: var(--radius-md);
+  padding: 1.5rem 1rem;
+  text-align: center;
+  background-color: var(--surface-core);
+  /* Microinterações (Tier B): Spring Physics bounce */
+  transition: all var(--dur-slow) var(--ease-bounce);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+
+.drop-zone:hover, .drop-zone:focus-visible {
+  border-color: var(--accent-active);
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.drop-zone.drag-over {
+  border-color: var(--accent-active);
+  background-color: var(--accent-active-bg);
+  transform: scale(1.02);
+}
+
+.drop-zone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.drop-zone-content svg {
+  opacity: 0.7;
+}
+
+.drop-zone-content p {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--accent-active-text);
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.btn-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.file-selected-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: center;
+  width: 100%;
+}
+
+.file-path-display {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-clear {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.btn-clear:hover {
+  color: var(--accent-alert);
+  background-color: rgba(220, 38, 38, 0.1);
+}
+
+.mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-core);
+  cursor: pointer;
+  transition: all var(--dur-slow) var(--ease-spring);
+  text-align: left;
+}
+
+.mode-card:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.mode-card:has(input:checked) {
+  border-color: var(--accent-active);
+  background-color: var(--accent-active-bg);
+}
+
+.mode-card input[type="radio"] {
+  accent-color: var(--accent-active);
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+  cursor: pointer;
+}
+
+.mode-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.mode-card-title {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.mode-card-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Improvement 4: file picker row layout */
+.file-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.file-path-display {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+  flex: 1;
+}
+
+/* Improvement 6: loading state */
+.loading-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 0.5rem;
+}
+
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--border-muted);
+  border-top-color: var(--accent-active);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Improvement 9: error message — extracted from inline style */
+.error-message {
+  color: var(--accent-alert);
+  font-size: 0.85rem;
+  margin-top: 1rem;
+  border: 1px solid var(--accent-alert);
+  background: rgba(220, 38, 38, 0.05);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  line-height: 1.4;
+}
+
+/* Improvement 8: keyboard shortcut hints on Setup screen */
+.setup-shortcuts-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  align-items: center;
+}
+
+/* Improvement 8: <kbd> styling per minimalist-ui spec */
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  background-color: var(--surface-core);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-xs);
+  padding: 0.1em 0.4em;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+/* ──────────────────────────────────────────────────────
+   Buttons & CTAs (Haptic / Island Architecture)
+   ────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 2rem;
+  border-radius: 9999px; /* Pill shape for primary interactives */
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.9rem;
+  letter-spacing: -0.01em;
+  border: none;
+  cursor: pointer;
+  /* #4 Easing: spring expo-out for all buttons */
+  transition: background-color var(--dur-normal) var(--ease-spring),
+              transform var(--dur-micro) var(--ease-out),
+              box-shadow var(--dur-normal) var(--ease-out),
+              opacity var(--dur-fast) var(--ease-out);
+  /* #5 60fps: GPU composite only */
+  will-change: transform;
+  /* #1 Perceived performance: contain layout shifts */
+  contain: layout style;
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+  gap: 0.5rem;
+}
+
+.btn-inner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.15);
+  margin-left: 0.75rem;
+  margin-right: -1rem; /* Pull towards edge */
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn:hover .btn-inner-icon {
+  transform: translateX(2px);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  /* #12 Input responsiveness: keep pointer events but show disabled state clearly */
+  pointer-events: none;
+}
+
+/* #15 Haptic-like visual feedback: simulate physical press */
+.btn:active:not(:disabled) {
+  transform: scale(0.96) translateY(1px);
+}
+
+.btn-primary {
+  background-color: var(--text-primary);
+  color: var(--bg-color);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #d4d4d8; /* Zinc 300 */
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Secondary button */
+.btn-secondary {
+  background-color: var(--surface-core);
+  color: var(--text-primary);
+  border: 1px solid var(--border-muted);
+  padding: 0.6rem 1.5rem;
+  font-size: 0.85rem;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Danger button */
+.btn-danger {
+  background-color: var(--accent-alert-bg);
+  color: var(--accent-alert-text);
+  margin-left: 1rem;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #F8D0D2;
+}
+
+.btn-danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* ──────────────────────────────────────────────────────
+   Main Dashboard (Split Bento Layout)
+   ────────────────────────────────────────────────────── */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 7fr 3fr;
+  gap: 1.5rem;
+  will-change: transform, opacity;
+  contain: layout style;
+}
+
+@media (max-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  /* On Mobile/Tablet, make HUD extremely compact so slide is huge */
+  .double-bezel-inner {
+    padding: 1rem;
+  }
+  
+  /* #23 UI Density control: hide low priority hints/subs on mobile */
+  .setup-shortcuts-hint,
+  .logo-section p {
+    display: none !important;
+  }
+  
+  /* Stacking HUD components vertically on mobile to avoid overflow and accommodate the Reset button */
+  .hud-bar {
+    flex-direction: column !important;
+    gap: 1rem !important;
+    align-items: center !important;
+  }
+  .hud-timers {
+    width: 100% !important;
+    justify-content: space-around !important;
+  }
+  .hud-controls {
+    width: 100% !important;
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+  }
+
+  /* Increase button touch targets */
+  .btn-icon {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+  
+  .slide-viewport {
+    aspect-ratio: auto;
+    height: 50vh;
+  }
+}
+
+/* Double-Bezel Card Wrapping (Doppelrand Architecture) */
+.double-bezel {
+  background-color: rgba(255, 255, 255, 0.03); /* Outer shell */
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-2xl);
+  padding: 0.375rem;
+}
+
+.double-bezel-inner {
+  background-color: var(--surface-base); /* Inner core */
+  border-radius: calc(var(--radius-2xl) - 0.375rem);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.05); /* Hardware highlight */
+  height: 100%;
+  padding: 1.5rem;
+}
+
+/* Improvement 9: slide viewport inner — extracted from inline style */
+.double-bezel-inner--flush {
+  padding: 0.75rem;
+}
+
+/* Improvement 9: controls inner — extracted from inline style */
+.double-bezel-inner--controls {
+  padding: 1rem 1.5rem;
+}
+
+/* Left Dominant Side - Slide Panel */
+.slide-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.slide-viewport {
+  background-color: var(--bg-color);
+  border-radius: var(--radius-md);
+  aspect-ratio: 16/9;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--border-muted);
+  /* Gesture-first: prevent horizontal swipe-back navigation on browsers */
+  touch-action: pan-y;
+}
+
+.skeleton-loader {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--surface-core) 25%, var(--surface-base) 50%, var(--surface-core) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite linear;
+  z-index: 1;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.slide-viewport img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  /* Hardware Acceleration for 300DPI crisp scaling */
+  transform: translateZ(0);
+  will-change: transform, opacity;
+  transition: opacity var(--dur-fast) var(--ease-out);
+  position: relative;
+  z-index: 2;
+  opacity: 1;
+}
+
+.slide-viewport img.fading {
+  opacity: 0;
+}
+
+/* Improvement 9: slide number overlay — extracted from inline style */
+.slide-number-overlay {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-xs);
+  font-size: 0.8rem;
+  font-family: var(--font-mono);
+}
+
+/* #25 Gesture affordance hint */
+.slide-swipe-hint {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%) translateZ(0);
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--border-muted);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-xs);
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 10;
+  display: none;
+  animation: pulse 2s ease infinite;
+}
+
+@media (max-width: 1024px) {
+  .slide-swipe-hint {
+    display: block;
+  }
+}
+
+/* Control HUD */
+.hud-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.hud-timers {
+  display: flex;
+  gap: 2rem; /* replaces inline style="margin-left: 2rem" on second timer-box */
+}
+
+.timer-box {
+  display: flex;
+  flex-direction: column;
+}
+
+.timer-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.timer-value {
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.hud-controls {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.btn-icon {
+  background-color: var(--surface-core);
+  border: 1px solid var(--border-muted);
+  /* Fitts's Law: Larger clickable area for critical HUD controls */
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-primary);
+  /* HUD: micro-transition only (<200ms) — no entrance animations */
+  transition: background-color 0.15s linear, border-color 0.15s linear, transform 0.15s linear;
+  flex-shrink: 0;
+}
+
+.btn-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.btn-icon:hover {
+  background-color: var(--surface-base);
+  border-color: var(--text-secondary);
+}
+
+.btn-icon:active {
+  transform: scale(0.95);
+}
+
+/* Improvement 9: play button accent color — extracted from inline style */
+.btn-icon--accent {
+  background-color: var(--accent-active);
+  border-color: var(--accent-active);
+}
+
+.btn-icon--accent:hover {
+  background-color: #047857;
+  border-color: #047857;
+}
+
+/* #18 Idle state: ready-to-start glow on play button when loaded */
+.btn-icon--accent.pulse-ready {
+  animation: pulse-ready 2s var(--ease-out) infinite;
+}
+
+/* #15 Haptic feedback on icon buttons */
+.btn-icon:active {
+  transform: scale(0.92) translateY(1px);
+  transition-duration: var(--dur-micro);
+}
+
+/* Right Sidebar - Script & Topics List */
+.sidebar-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Improvement 9: sidebar bezel height — extracted from inline style */
+.sidebar-bezel {
+  height: 100%;
+}
+
+.sidebar-title {
+  margin-bottom: 1.5rem;
+}
+
+.sidebar-title h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.sidebar-title p {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Checklist of Topics */
+.topic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  max-height: 380px;
+  padding-right: 0.25rem;
+}
+
+.topic-item {
+  display: flex;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-muted);
+  background-color: var(--bg-color);
+  gap: 0.75rem;
+  /* HUD mode: fast immediate transition — no entrance animations */
+  transition: background-color 0.15s linear, border-color 0.15s linear;
+}
+
+/* Topic states with Muted Pastels (Efeito Zeigarnik) */
+.topic-item.open {
+  border-left: 3px solid var(--accent-active);
+  background-color: var(--surface-base);
+  box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+  transform: scale(1.02);
+  opacity: 1;
+  z-index: 2;
+  border-color: var(--border-muted);
+  border-left-color: var(--accent-active);
+}
+
+.topic-item.shallow {
+  border-left: 3px solid var(--accent-shallow-text);
+  background-color: var(--accent-shallow-bg);
+  opacity: 0.85;
+}
+
+.topic-item.covered {
+  border-left: 3px solid var(--accent-active-text);
+  background-color: var(--accent-active-bg);
+  /* Cognitive Load Theory: deemphasize completed items (Zeigarnik) */
+  opacity: 0.35;
+  transform: scale(1);
+}
+
+.topic-indicator {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.topic-item.shallow .topic-indicator {
+  background-color: var(--accent-warning);
+}
+
+.topic-item.covered .topic-indicator {
+  background-color: var(--accent-active);
+}
+
+.topic-text {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.topic-item.covered .topic-text {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.topic-weight-badge {
+  margin-left: auto;
+  font-size: 0.65rem;
+  background-color: rgba(255, 255, 255, 0.05);
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radius-xs);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+  border: 1px solid transparent;
+}
+
+/* Improvement 9: important badge border/color extracted from inline style */
+.topic-weight-badge--important {
+  border-color: var(--accent-shallow-bg);
+  background-color: var(--accent-shallow-bg);
+  color: var(--accent-shallow-text);
+}
+
+.topic-list-empty {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-top: 2rem;
+}
+
+/* Improvement 9: adherence value — extracted from inline font-weight */
+.adherence-val {
+  font-weight: 600;
+}
+
+/* Adherence Bar */
+.adherence-container {
+  margin-top: auto;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.adherence-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.adherence-bar-wrapper {
+  background-color: var(--border-muted); /* High contrast background */
+  height: 0.5rem;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  border: 1px solid var(--text-secondary); /* Crisper border for HD */
+}
+
+.adherence-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-xs);
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateZ(0); /* Hardware Acceleration */
+  will-change: width;
+}
+
+.adherence-bar-fill.green {
+  background-color: var(--accent-active);
+}
+
+.adherence-bar-fill.yellow {
+  background-color: var(--accent-warning);
+}
+
+.adherence-bar-fill.red {
+  background-color: var(--accent-alert);
+}
+
+/* Live feedback log & warning flash */
+.live-feedback-container {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.live-transcript {
+  background-color: var(--surface-base);
+  border: 1px solid var(--border-muted);
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  min-height: 4.5rem;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+/* Visibilidade do estado do sistema: Indicador de microfone */
+.mic-status-indicator {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--accent-alert);
+  animation: pulseMic 1.5s infinite;
+}
+
+@keyframes pulseMic {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+/* Warning Flash (deviation) */
+.deviation-alert {
+  background-color: rgba(220, 38, 38, 0.1);
+  border: 1px solid var(--accent-alert);
+  color: #f87171;
+  padding: 0.85rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  display: none; /* shown via JS */
+  align-items: center;
+  gap: 0.5rem;
+  /* HUD: pulse only — no entrance animation */
+  animation: pulse 2s infinite;
+}
+
+/* Setup Slider sensitivity */
+.calibration-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background-color: var(--surface-base);
+  border: 1px solid var(--border-muted);
+  padding: 0.85rem 1.25rem;
+  border-radius: var(--radius-md);
+}
+
+.calibration-bar label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.calibration-bar input[type="range"] {
+  flex-grow: 1;
+  accent-color: var(--accent-active);
+}
+
+/* ──────────────────────────────────────────────────────
+   Final Report Screen
+   ────────────────────────────────────────────────────── */
+.report-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  width: 100%;
+  will-change: transform, opacity;
+  contain: layout style;
+  animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.report-header {
+  border-bottom: 1px solid var(--border-muted);
+  padding-bottom: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.report-title h2 {
+  font-size: 2rem;
+}
+
+.report-title p {
+  color: var(--text-secondary);
+}
+
+.report-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem;
+}
+
+.report-card {
+  text-align: left;
+}
+
+.report-card-val {
+  font-size: 2.5rem;
+  font-weight: 600;
+  font-family: var(--font-display);
+  margin-top: 0.25rem;
+}
+
+/* Improvement 9: evolution inner — extracted from inline style */
+.evolution-inner {
+  padding: 1.25rem 1.5rem;
+}
+
+.evolution-heading {
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+}
+
+.evolution-text {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Improvement 9: slides detail heading — extracted from inline style */
+.slides-detail-heading {
+  font-size: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Report details per slide */
+.report-slides-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.report-slide-item {
+  background-color: var(--surface-base);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.report-slide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-muted);
+  padding-bottom: 0.75rem;
+}
+
+.report-slide-header h4 {
+  font-size: 1.1rem;
+}
+
+.report-slide-meta {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* Improvement 9: adherence value in report — extracted from inline color style */
+.report-adherence-val {
+  color: var(--accent-active);
+}
+
+.report-topics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0.75rem;
+}
+
+.report-topic-box {
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  background-color: var(--bg-color);
+  font-size: 0.875rem;
+}
+
+.report-topic-box.covered {
+  border-left: 3px solid var(--accent-active-text);
+}
+
+.report-topic-box.shallow {
+  border-left: 3px solid var(--accent-shallow-text);
+}
+
+.report-topic-box.open {
+  border-left: 3px solid var(--accent-alert-text);
+}
+
+/* Improvement 9: topic header flex layout — extracted from inline style */
+.report-topic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+/* Improvement 7: status badges (text-based, no emoji) */
+.status-badge {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.status-badge--covered {
+  background-color: var(--accent-active-bg);
+  color: var(--accent-active-text);
+}
+
+.status-badge--shallow {
+  background-color: var(--accent-shallow-bg);
+  color: var(--accent-shallow-text);
+}
+
+.status-badge--open {
+  background-color: var(--accent-alert-bg);
+  color: var(--accent-alert-text);
+}
+
+.report-recommendation {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+  font-style: italic;
+}
+
+/* ──────────────────────────────────────────────────────
+   Animations
+   Setup + Report: can have polish
+   HUD: only pulse (notification-level) — no entrance animations
+   ────────────────────────────────────────────────────── */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0%   { opacity: 0.9; }
+  50%  { opacity: 0.6; }
+  100% { opacity: 0.9; }
+}
+
+/* Struggled slides styling */
+.struggled-slide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-left: 3px solid var(--accent-warning);
+}
+
+.struggled-slide-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.struggled-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.struggled-reason-item {
+  color: #f87171; /* red-400 equivalent for alert/error reason list */
+  font-size: 0.875rem;
+  font-weight: 500;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.struggled-reason-item::before {
+  content: "•";
+  color: var(--accent-alert);
+}
+
+.struggled-improvements {
+  background-color: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.struggled-improvements h5 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.struggled-improvements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.struggled-improvement-item {
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.struggled-improvement-item::before {
+  content: "→";
+  color: var(--accent-active);
+}
+
+.congrats-card {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+}
+
+.congrats-title {
+  color: var(--accent-active);
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.congrats-text {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
